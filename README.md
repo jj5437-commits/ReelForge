@@ -20,6 +20,14 @@
 
 ![成片画面](screenshots/04-output.jpg)
 
+**⑤ 大模型设置**：写分镜和 AI 导演托管共用，网页里填 Key 保存即生效；看图审核模型填多模态模型。
+
+![大模型设置](screenshots/05-llm-settings.png)
+
+**⑥ 配音设置**：默认豆包语音，填 AppID/Token 保存，有试听；没填自动回退免费 Edge TTS。
+
+![配音设置](screenshots/06-tts-settings.png)
+
 ## 它怎么分工
 
 程序按镜头类型自动分配本地模型，不用逐镜手动选：

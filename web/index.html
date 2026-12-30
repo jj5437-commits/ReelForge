@@ -99,6 +99,22 @@
   </section>
 
   <section class="card">
+    <h2>大模型设置</h2>
+    <p class="hint">写分镜和 AI 导演托管共用。DeepSeek：地址 https://api.deepseek.com/v1，模型 deepseek-chat；火山方舟：地址 https://ark.cn-beijing.volces.com/api/v3，模型填推理接入点 ID。看图审核模型填多模态模型（如方舟豆包视觉），留空用调度模型。</p>
+    <div class="row">
+      <div><label>接口地址 Base URL</label><input id="llm-baseurl" placeholder="https://api.deepseek.com/v1"></div>
+      <div><label>API Key</label><input id="llm-apikey" type="password" placeholder="粘贴 API Key"></div>
+      <div><label>模型 Model</label><input id="llm-model" placeholder="deepseek-chat"></div>
+    </div>
+    <div class="row">
+      <div><label>导演调度模型（留空同上）</label><input id="llm-agent-model" placeholder="需支持工具调用"></div>
+      <div><label>看图审核模型（多模态）</label><input id="llm-vision-model" placeholder="如 doubao-seed-1.6-vision"></div>
+    </div>
+    <div class="row"><button id="btn-llm-save" class="secondary">保存大模型设置</button></div>
+    <div id="msg-llm" class="msg"></div>
+  </section>
+
+  <section class="card">
     <h2>配音设置</h2>
     <p class="hint">对白镜缺音频时自动配音。默认豆包语音（火山引擎）；没填凭证时自动回退免费 Edge TTS。凭证在火山引擎控制台 → 语音技术 → 语音合成 → 服务接口认证信息里拿。</p>
     <div class="row">
@@ -409,6 +425,32 @@ $("btn-tts-save").onclick = async () => {
     showMsg($("msg-tts"), r.message, true);
   } catch (e) { showMsg($("msg-tts"), e.message, false); }
 };
+function fillLlm(t) {
+  $("llm-baseurl").value = t.base_url || "";
+  $("llm-model").value = t.model || "";
+  $("llm-apikey").value = "";
+  $("llm-apikey").placeholder = t.has_key ? "已保存，留空不改" : "粘贴 API Key";
+  $("llm-agent-model").value = t.agent_model || "";
+  $("llm-vision-model").value = t.vision_model || "";
+}
+(async () => {
+  try { fillLlm((await api("/api/llm-config")).llm); } catch (e) {}
+})();
+$("btn-llm-save").onclick = async () => {
+  try {
+    const r = await post("/api/llm-config", {
+      base_url: $("llm-baseurl").value,
+      api_key: $("llm-apikey").value,
+      model: $("llm-model").value,
+      agent_model: $("llm-agent-model").value,
+      vision_model: $("llm-vision-model").value,
+    });
+    fillLlm(r.llm);
+    showMsg($("msg-llm"), r.message, true);
+    $("nokey").style.display = "none";
+  } catch (e) { showMsg($("msg-llm"), e.message, false); }
+};
+
 let agentTimer = null;
 async function pollAgentLog() {
   try {

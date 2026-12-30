@@ -23,6 +23,8 @@ API：
   GET  /api/tts-config          配音设置（token 只回 has_token，不回传原文）
   POST /api/tts-config          保存配音设置（token 留空=不改）
   POST /api/tts-test            {text} 试听合成，返回 base64 mp3
+  GET  /api/llm-config          大模型设置（key 只回 has_key）
+  POST /api/llm-config          保存大模型设置（key 留空=不改）
   POST /api/agent/start         {project, logline, characters, duration} AI导演托管
   GET  /api/agent/log?project=名  托管日志尾部
 """
@@ -152,6 +154,31 @@ class _App:
         self._write_config({"watermark_text": text})
         return text
 
+    def llm_settings(self):
+        llm = self.config.get("llm") or {}
+        ag = self.config.get("agent") or {}
+        return {
+            "base_url": str(llm.get("base_url") or "https://api.deepseek.com/v1"),
+            "model": str(llm.get("model") or "deepseek-chat"),
+            "has_key": bool(str(llm.get("api_key") or "").strip()),
+            "agent_model": str(ag.get("model") or ""),
+            "vision_model": str(ag.get("vision_model") or ""),
+        }
+
+    def save_llm_settings(self, payload):
+        llm = dict(self.config.get("llm") or {})
+        ag = dict(self.config.get("agent") or {})
+        llm["base_url"] = str(payload.get("base_url") or "").strip() \
+            or "https://api.deepseek.com/v1"
+        llm["model"] = str(payload.get("model") or "").strip() or "deepseek-chat"
+        key = str(payload.get("api_key") or "").strip()
+        if key:
+            llm["api_key"] = key
+        ag["model"] = str(payload.get("agent_model") or "").strip()
+        ag["vision_model"] = str(payload.get("vision_model") or "").strip()
+        self._write_config({"llm": llm, "agent": ag})
+        return self.llm_settings()
+
     def tts_settings(self):
         """配音设置（给界面）：密钥只报有没有，不回传原文。"""
         t = self.config.get("tts") or {}
@@ -241,6 +268,8 @@ def make_handler(app):
                     self.wfile.write(body)
                 elif parsed.path == "/api/tts-config":
                     self._send_json({"ok": True, "tts": app.tts_settings()})
+                elif parsed.path == "/api/llm-config":
+                    self._send_json({"ok": True, "llm": app.llm_settings()})
                 elif parsed.path == "/api/agent/log":
                     pdir = self._project_or_400((qs.get("project") or [""])[0])
                     if pdir is None:
@@ -316,6 +345,10 @@ def make_handler(app):
                     self._save(payload)
                 elif parsed.path == "/api/run":
                     self._run(payload)
+                elif parsed.path == "/api/llm-config":
+                    self._send_json({"ok": True,
+                                     "llm": app.save_llm_settings(payload),
+                                     "message": "大模型设置已保存，立即生效"})
                 elif parsed.path == "/api/tts-config":
                     self._send_json({"ok": True,
                                      "tts": app.save_tts_settings(payload),
