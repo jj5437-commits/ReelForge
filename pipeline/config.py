@@ -12,6 +12,10 @@ from pathlib import Path
 
 DEFAULTS: dict = {
     "llm": {},
+    # 自动配音：edge=微软Edge TTS免费无Key；openai=OpenAI兼容/audio/speech自备Key
+    "tts": {"provider": "edge", "auto": True, "api_key": "",
+            "base_url": "https://api.openai.com/v1", "model": "tts-1",
+            "voice": "", "rate": "+0%"},
     "comfy_url": "http://127.0.0.1:8188",
     "meitu_url": "http://127.0.0.1:8189",
     "projects_dir": "projects",

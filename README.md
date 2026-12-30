@@ -92,8 +92,13 @@ tests/                      自动化测试：python -m unittest discover -s tes
 
 本仓库代码以 [MIT](LICENSE) 许可发布。模型权重不在仓库内、安装时从各自来源下载，许可归各自权利方：FLUX Klein 为 FLUX Kommunity License（非商业；年收入 500 万美元以下合格用户可商用输出，有过滤要求），MiniMax H3 为其 Community License，InfiniteTalk / Wan2.1 / SeedVR2 / Qwen3-VL 为 Apache-2.0，ComfyUI 与各自定义节点为各自的开源许可。商用（卖片、接单）前请逐个核对模型许可，详见 [说明.md](说明.md) 的「模型许可提醒」。
 
+## 配音
+
+不用自己录。对白镜缺音频时程序自动配音：默认微软 Edge TTS（免费、无需 Key、需联网，安装器自动装），台词逐镜合成、按角色自动分配不同中文音色（角色表 `voice` 填音色 ID 可指定，如 `zh-CN-XiaoyiNeural`），合成的音频直接驱动口型。想用更好的音色，把 `config.json` 的 `tts.provider` 改成 `openai` 并填 Key，可接 OpenAI、硅基流动 CosyVoice2 等兼容 `/audio/speech` 的服务。自己录的音频放 `assets/<镜号>_audio.wav` 永远优先，程序不会覆盖；`tts.auto=false` 可关自动配音。
+
 ## 更新记录
 
+- **v1.5**（2026-12-30）：自动配音——对白镜缺音频时逐镜 TTS 合成（默认 Edge TTS 免费无 Key，可切 OpenAI 兼容 API），按角色分音色，自供音频优先不覆盖。界面标题改 ReelForge · 短剧工坊，README 配全流程截图。
 - **v1.4**（2026-12-30）：走路镜头防扭曲三处修复——H3 提示词锁身体比例同景别、分镜规范走路镜侧面平行移动首尾同景别、质检加扭曲检查。
 - **v1.3**：台式机真机全链验证通过（FLUX 锁脸 / InfiniteTalk 对白 / H3 / SeedVR2 超分 / 合成字幕水印 / 质检），修复真机抓出的 8 个问题。
 - **v1.2**：下载源国内优先，失败自动切换。

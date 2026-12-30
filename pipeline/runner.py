@@ -26,6 +26,7 @@ from pipeline.gpu import wait_gpu_cool
 from pipeline.qc import run_qc
 from pipeline.state import (ensure_shot, is_done, load_state, save_state,
                             set_shot_status, set_stage)
+from pipeline.tts import TTSError, ensure_shot_audio
 
 STAGES = ("keyframes", "clips", "upscale", "compose", "qc")
 _LAST_SERVICE = ""
@@ -265,13 +266,10 @@ def do_clip(pdir: Path, data: dict, shot: dict, config: dict) -> Path:
     values = _base_values(config, shot)
     out_dir = pdir / "clips"
     if model == "meitu":
-        audio = next((pdir / "assets" / f"{sid}_audio{ext}"
-                      for ext in (".wav", ".mp3")
-                      if (pdir / "assets" / f"{sid}_audio{ext}").is_file()), None)
-        if audio is None:
-            raise RunnerError(
-                f"{sid} 美图对白镜缺音频：assets/{sid}_audio.wav（或 .mp3）不存在；"
-                f"请按 notes 切好该镜音轨放入 assets/ 后重跑")
+        try:
+            audio = ensure_shot_audio(pdir, data, shot, config)
+        except TTSError as exc:
+            raise RunnerError(str(exc)) from exc
         client = _client(config, "meitu")
         values["FIRST_FRAME"] = client.upload_image(first_frame)
         values["AUDIO"] = client.upload_audio(audio)

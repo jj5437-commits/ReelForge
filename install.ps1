@@ -518,6 +518,19 @@ if ($DryRun) {
     Write-Info "Wrote $pathsBat"
 }
 
+# ---------------------------------------------------------------- auto dubbing (TTS)
+Write-Step "Auto dubbing (edge-tts, free, no API key)"
+if ($DryRun) {
+    Write-Plan "pip install edge-tts into $pythonExe (auto dubbing for dialogue shots)"
+} else {
+    & $pythonExe -m pip install edge-tts -i $PipIndex
+    if ($LASTEXITCODE -eq 0) {
+        Write-Info "edge-tts installed: dialogue shots get auto dubbing when no audio file is supplied."
+    } else {
+        Write-Warn2 "edge-tts install failed; auto dubbing unavailable until you run: python -m pip install edge-tts"
+    }
+}
+
 # ---------------------------------------------------------------- self-check
 Write-Step "Self-check (no GPU work)"
 if ($DryRun) {

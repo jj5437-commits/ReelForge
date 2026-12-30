@@ -23,5 +23,14 @@
   "gen_width": 832,
   "gen_height": 480,
   "upscale_width": 1248,
-  "upscale_height": 720
+  "upscale_height": 720,
+  "tts": {
+    "provider": "edge",
+    "auto": true,
+    "api_key": "",
+    "base_url": "https://api.openai.com/v1",
+    "model": "tts-1",
+    "voice": "",
+    "rate": "+0%"
+  }
 }
