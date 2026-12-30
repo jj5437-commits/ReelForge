@@ -59,8 +59,8 @@
    - 只看计划不下载：`install.bat -DryRun`
    - 只装程序不下模型：`install.bat -SkipModels`
    - 电脑上已有 ComfyUI 和模型：`install.bat -UseExisting E:\ComfyUI`，已有的模型按字节数精确识别、直接跳过，只补缺的。
-3. 看到 `Install OK` 后，打开 `config.json` 在 `llm` 一段填你的 API Key（DeepSeek 默认；火山方舟把 `base_url`/`model` 换成方舟的接入点，详见 [说明.md](说明.md)）。
-4. 双击 `start.bat`，浏览器自动打开 `http://127.0.0.1:8765`。
+3. 看到 `Install OK` 后，双击 `start.bat`，浏览器自动打开 `http://127.0.0.1:8765`。
+4. 在网页「大模型设置」卡片里填你的 API Key 并保存（地址与模型已预填 DeepSeek；用火山方舟就把地址/模型换成方舟的接入点，详见 [说明.md](说明.md)）。不用手动改 `config.json`。
 
 ### 国内网络下载源
 
@@ -118,6 +118,7 @@ tests/                      自动化测试：python -m unittest discover -s tes
 
 ## 更新记录
 
+- **v1.7.1**（2026-12-30）：大模型设置图形界面——网页里填 Key 保存即生效，不用手动改 `config.json`；README 截图更新为 6 张。
 - **v1.7**（2026-12-30）：AI 导演托管——大模型 API 全程调度制作含审核（写分镜/自审/生成/看图审核/重跑不合格镜/合成终审），网页一键托管+日志。含 v1.6：配音设置图形界面、默认豆包语音（没填凭证回退免费 Edge TTS）。
 - **v1.5**（2026-12-30）：自动配音——对白镜缺音频时逐镜 TTS 合成（默认 Edge TTS 免费无 Key，可切 OpenAI 兼容 API），按角色分音色，自供音频优先不覆盖。界面标题改 ReelForge · 短剧工坊，README 配全流程截图。
 - **v1.4**（2026-12-30）：走路镜头防扭曲三处修复——H3 提示词锁身体比例同景别、分镜规范走路镜侧面平行移动首尾同景别、质检加扭曲检查。
