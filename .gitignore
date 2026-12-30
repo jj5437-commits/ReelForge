@@ -1,0 +1,27 @@
+# 含 API Key 的实际配置，绝不提交
+config.json
+paths.bat
+extra_model_paths.yaml
+
+# 生成的项目与成片
+projects/*
+!projects/.gitkeep
+
+# 模型与环境（安装器下载，不进仓库）
+models/
+ComfyUI/
+InfiniteTalk/
+ffmpeg/
+venv/
+.venv/
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 临时与日志
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

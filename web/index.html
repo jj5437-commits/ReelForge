@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>短剧流水线</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; margin: 0; background: #f4f6f4; color: #222; }
+  main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 24px; margin: 8px 0 16px; }
+  h2 { font-size: 17px; margin: 22px 0 8px; }
+  .card { background: #fff; border: 1px solid #dde3dd; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  label { display: block; font-size: 13px; color: #555; margin: 10px 0 4px; }
+  textarea, input, select { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #c9d2c9; border-radius: 6px; font-size: 14px; font-family: inherit; }
+  textarea { resize: vertical; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 160px; }
+  button { background: #2e7d4f; color: #fff; border: 0; border-radius: 6px; padding: 9px 18px; font-size: 15px; cursor: pointer; margin: 12px 8px 0 0; }
+  button.secondary { background: #eef2ee; color: #2e7d4f; border: 1px solid #2e7d4f; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .warn { background: #fff4e0; border: 1px solid #e0a83c; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; display: none; }
+  .msg { margin-top: 10px; font-size: 14px; white-space: pre-wrap; }
+  .msg.err { color: #b3261e; }
+  .msg.ok { color: #2e7d4f; }
+  .shot { border: 1px solid #dde3dd; border-radius: 8px; padding: 12px; margin-bottom: 12px; background: #fcfdfc; }
+  .shot-head { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+  .shot-head > div { flex: 0 0 auto; }
+  .shot-head input, .shot-head select { width: auto; }
+  .shot-head .grow { flex: 1; min-width: 120px; }
+  .shot-head .grow input { width: 100%; }
+  .mini { font-size: 13px; padding: 6px 12px; margin-top: 0; }
+  pre { background: #222; color: #d7f0d7; padding: 12px; border-radius: 8px; overflow: auto; max-height: 320px; font-size: 13px; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; color: #2e7d4f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>短剧流水线</h1>
+  <div id="nokey" class="warn">
+    还没有填 API Key：请打开工程目录的 <b>config.json</b>，把 <b>llm.api_key</b> 填上后重启本页面服务，
+    就能用「生成分镜」。没有 Key 也没关系，下方有「手动粘贴分镜 JSON」入口，粘贴后照样能保存、生成。
+  </div>
+
+  <section class="card">
+    <div class="row">
+      <div><label>项目名（保存到 projects/项目名/）</label>
+        <input id="project" placeholder="如：天台五小只-第12集"></div>
+      <div><label>已有项目</label>
+        <select id="projects"><option value="">（选择后自动载入）</option></select></div>
+      <div style="flex:0 0 150px"><label>目标总时长（秒，可选）</label>
+        <input id="duration" type="number" min="10" placeholder="如 90"></div>
+    </div>
+    <label>一句话梗概</label>
+    <textarea id="logline" rows="2" placeholder="如：跳跳偷吃花姐的鱼干，被云团当场抓包，最后用一朵小花赔罪"></textarea>
+    <label>角色设定（可选，每行「名字:形象锁定词」，或粘贴 JSON 数组）</label>
+    <textarea id="characters" rows="3" placeholder="橘座:橘猫，圆脸，脖子上挂小铃铛&#10;花姐:玳瑁三花猫，戴红色小围巾"></textarea>
+    <div class="row">
+      <div><label>水印文字（右上角白字描边，留空 = 不要水印）</label>
+        <input id="watermark" placeholder="如：清风制作" maxlength="50"></div>
+      <div style="flex:0 0 130px"><label>&nbsp;</label>
+        <button id="btn-watermark" class="secondary" style="margin-top:0">保存水印</button></div>
+    </div>
+    <div id="msg-wm" class="msg"></div>
+    <button id="btn-storyboard">生成分镜</button>
+    <details>
+      <summary>手动粘贴分镜 JSON（无 Key 也能用）</summary>
+      <label>把分镜 JSON 粘贴到这里</label>
+      <textarea id="manual" rows="8" placeholder='{"title":"片名","logline":"梗概","characters":[],"shots":[...],"polyphone_check":[],"ending_line":"金句"}'></textarea>
+      <button id="btn-manual" class="secondary">载入粘贴的分镜</button>
+    </details>
+    <div id="msg1" class="msg"></div>
+  </section>
+
+  <section class="card" id="board" style="display:none">
+    <h2>分镜表（逐镜可改）</h2>
+    <div class="row">
+      <div><label>片名</label><input id="f-title"></div>
+      <div><label>梗概</label><input id="f-logline"></div>
+      <div><label>结尾金句</label><input id="f-ending"></div>
+    </div>
+    <label>角色表（JSON，可改形象锁定词/配音说明/定妆照文件名）</label>
+    <textarea id="f-characters" rows="4"></textarea>
+    <div id="shots"></div>
+    <button id="btn-add" class="secondary">＋ 加一镜</button>
+    <label>多音字预检（每行一条）</label>
+    <textarea id="f-poly" rows="3"></textarea>
+    <div>
+      <button id="btn-save">保存分镜</button>
+      <button id="btn-run">一键生成</button>
+    </div>
+    <div id="msg2" class="msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>生成进度</h2>
+    <div id="progress">未开始</div>
+    <pre id="state" style="display:none"></pre>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let current = null; // 当前分镜数据（编辑以 DOM 为准，collect() 收集）
+
+function showMsg(el, text, ok) {
+  el.textContent = text || "";
+  el.className = "msg " + (ok ? "ok" : "err");
+}
+async function api(path, options) {
+  const resp = await fetch(path, options);
+  const data = await resp.json().catch(() => ({ok: false, error: "服务器返回无法解析"}));
+  if (!resp.ok || data.ok === false) {
+    const extra = (data.errors && data.errors.length) ? "\n" + data.errors.join("\n") : "";
+    throw new Error((data.error || ("请求失败 " + resp.status)) + extra);
+  }
+  return data;
+}
+const post = (path, body) => api(path, {
+  method: "POST", headers: {"Content-Type": "application/json"},
+  body: JSON.stringify(body)
+});
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function options(values, labels, currentVal) {
+  return values.map((v, i) =>
+    `<option value="${v}"${v === currentVal ? " selected" : ""}>${labels[i]}</option>`).join("");
+}
+
+function shotHtml(s) {
+  return `<div class="shot">
+    <div class="shot-head">
+      <div><label>镜号</label><input class="s-id" value="${esc(s.id)}" size="5"></div>
+      <div><label>时长(秒)</label><input class="s-duration" type="number" min="3" max="12" step="0.5" value="${esc(s.duration_sec)}" style="width:70px"></div>
+      <div><label>模型</label><select class="s-model">${options(["meitu","h3"],["美图(对白)","H3(空镜/远景)"],s.model)}</select></div>
+      <div><label>嘴部</label><select class="s-mouth">${options(["speaking","closed","none"],["说话","闭嘴","无人"],s.mouth)}</select></div>
+      <div><label>字幕位置</label><select class="s-pos">${options(
+        ["bottom","bottom_left","bottom_right","mid_left","mid_right"],
+        ["底部","左下","右下","左侧中","右侧中"], s.subtitle_pos)}</select></div>
+      <div class="grow"><label>说话角色</label><input class="s-speaker" value="${esc(s.speaker)}"></div>
+      <div><button class="secondary mini s-single">只生成这镜</button>
+           <button class="secondary mini s-del">删除</button></div>
+    </div>
+    <label>画面描述</label><textarea class="s-scene" rows="2">${esc(s.scene)}</textarea>
+    <div class="row">
+      <div><label>台词</label><textarea class="s-dialogue" rows="2">${esc(s.dialogue)}</textarea></div>
+      <div><label>字幕</label><textarea class="s-subtitle" rows="2">${esc(s.subtitle)}</textarea></div>
+    </div>
+    <div class="row">
+      <div><label>首帧描述</label><textarea class="s-first" rows="2">${esc(s.first_frame)}</textarea></div>
+      <div><label>尾帧描述</label><textarea class="s-last" rows="2">${esc(s.last_frame)}</textarea></div>
+    </div>
+    <label>备注（如画外音、转场）</label><input class="s-notes" value="${esc(s.notes)}">
+  </div>`;
+}
+
+function render(data) {
+  current = data;
+  $("board").style.display = "";
+  $("f-title").value = data.title || "";
+  $("f-logline").value = data.logline || "";
+  $("f-ending").value = data.ending_line || "";
+  $("f-characters").value = JSON.stringify(data.characters || [], null, 2);
+  $("f-poly").value = (data.polyphone_check || []).join("\n");
+  $("shots").innerHTML = (data.shots || []).map(shotHtml).join("");
+  bindShotButtons();
+}
+function bindShotButtons() {
+  document.querySelectorAll(".s-del").forEach(btn =>
+    btn.onclick = () => btn.closest(".shot").remove());
+  document.querySelectorAll(".s-single").forEach(btn =>
+    btn.onclick = () => run("single", btn.closest(".shot").querySelector(".s-id").value.trim()));
+}
+function collect() {
+  let characters = [];
+  try { characters = JSON.parse($("f-characters").value || "[]"); }
+  catch (e) { throw new Error("角色表 JSON 格式不对：" + e.message); }
+  const shots = [...document.querySelectorAll(".shot")].map(el => ({
+    id: el.querySelector(".s-id").value.trim(),
+    duration_sec: Number(el.querySelector(".s-duration").value) || 6,
+    scene: el.querySelector(".s-scene").value,
+    dialogue: el.querySelector(".s-dialogue").value,
+    speaker: el.querySelector(".s-speaker").value.trim(),
+    first_frame: el.querySelector(".s-first").value,
+    last_frame: el.querySelector(".s-last").value,
+    model: el.querySelector(".s-model").value,
+    subtitle: el.querySelector(".s-subtitle").value,
+    subtitle_pos: el.querySelector(".s-pos").value,
+    mouth: el.querySelector(".s-mouth").value,
+    notes: el.querySelector(".s-notes").value,
+  }));
+  return {
+    title: $("f-title").value.trim(),
+    logline: $("f-logline").value,
+    characters, shots,
+    polyphone_check: $("f-poly").value.split("\n").map(s => s.trim()).filter(Boolean),
+    ending_line: $("f-ending").value.trim(),
+  };
+}
+function projectName() {
+  const name = $("project").value.trim();
+  if (!name) throw new Error("请先填项目名");
+  return name;
+}
+
+$("btn-storyboard").onclick = async () => {
+  const btn = $("btn-storyboard");
+  btn.disabled = true; showMsg($("msg1"), "正在生成分镜，请稍候…", true);
+  try {
+    const data = await post("/api/storyboard", {
+      logline: $("logline").value.trim(),
+      characters: $("characters").value,
+      duration_hint: Number($("duration").value) || null,
+    });
+    render(data.data);
+    if (!$("project").value.trim()) $("project").value = data.data.title || "";
+    showMsg($("msg1"), "分镜已生成，请逐镜检查修改后保存。", true);
+  } catch (e) { showMsg($("msg1"), e.message, false); }
+  btn.disabled = false;
+};
+$("btn-manual").onclick = () => {
+  try {
+    const data = JSON.parse($("manual").value);
+    render(data);
+    if (!$("project").value.trim()) $("project").value = data.title || "";
+    showMsg($("msg1"), "已载入粘贴的分镜，检查后保存。", true);
+  } catch (e) { showMsg($("msg1"), "粘贴内容不是合法 JSON：" + e.message, false); }
+};
+$("btn-add").onclick = () => {
+  const n = document.querySelectorAll(".shot").length + 1;
+  $("shots").insertAdjacentHTML("beforeend", shotHtml({
+    id: "S" + String(n).padStart(2, "0"), duration_sec: 6, scene: "", dialogue: "",
+    speaker: "", first_frame: "", last_frame: "", model: "h3", subtitle: "",
+    subtitle_pos: "bottom", mouth: "closed", notes: ""}));
+  bindShotButtons();
+};
+async function save() {
+  const r = await post("/api/project/save", {project: projectName(), data: collect()});
+  showMsg($("msg2"), `已保存 ${r.shots} 镜到 ${r.path}`, true);
+  refreshProjects();
+  return r;
+}
+$("btn-save").onclick = async () => {
+  try { await save(); } catch (e) { showMsg($("msg2"), e.message, false); }
+};
+async function run(mode, shotId) {
+  try {
+    await save();
+    const r = await post("/api/run", {project: projectName(), mode, shot_id: shotId || null});
+    showMsg($("msg2"), r.message || "已提交生成", true);
+    pollState();
+  } catch (e) { showMsg($("msg2"), e.message, false); }
+}
+$("btn-run").onclick = () => run("full", null);
+
+async function pollState() {
+  const name = $("project").value.trim();
+  if (!name) return;
+  try {
+    const r = await api("/api/state?project=" + encodeURIComponent(name));
+    if (!r.started) {
+      $("progress").textContent = "未开始";
+      $("state").style.display = "none";
+    } else {
+      const st = r.state || {};
+      const summary = st.stage || st.status || st.phase || st.message || "生成中";
+      const shots = (st.shots && typeof st.shots === "object") ? Object.values(st.shots) : [];
+      const done = shots.filter(s => s && (s.clip === "done" || s.upscale === "done")).length;
+      const failed = shots.filter(s => s && s.error).length;
+      $("progress").textContent = "状态：" + summary +
+        (shots.length ? `（已成片 ${done}/${shots.length} 镜${failed ? "，失败 " + failed + " 镜" : ""}）` : "");
+      $("state").style.display = "";
+      $("state").textContent = JSON.stringify(st, null, 2);
+    }
+  } catch (e) { /* 项目未建时静默 */ }
+}
+setInterval(pollState, 3000);
+
+async function refreshProjects() {
+  try {
+    const r = await api("/api/projects");
+    const sel = $("projects");
+    const keep = sel.value;
+    sel.innerHTML = '<option value="">（选择后自动载入）</option>' +
+      r.projects.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
+    sel.value = keep;
+  } catch (e) {}
+}
+$("projects").onchange = async () => {
+  const name = $("projects").value;
+  if (!name) return;
+  $("project").value = name;
+  try {
+    const r = await api("/api/project?project=" + encodeURIComponent(name));
+    render(r.data);
+    showMsg($("msg1"), "已载入项目「" + name + "」的分镜。", true);
+  } catch (e) { showMsg($("msg1"), e.message, false); }
+  pollState();
+};
+
+(async () => {
+  try {
+    const r = await api("/api/config-status");
+    if (!r.has_key) $("nokey").style.display = "block";
+    $("watermark").value = r.watermark_text ?? "清风制作";
+  } catch (e) {}
+  refreshProjects();
+})();
+$("btn-watermark").onclick = async () => {
+  try {
+    const r = await post("/api/watermark", {watermark_text: $("watermark").value});
+    $("watermark").value = r.watermark_text;
+    showMsg($("msg-wm"), r.message, true);
+  } catch (e) { showMsg($("msg-wm"), e.message, false); }
+};
+</script>
+</body>
+</html>

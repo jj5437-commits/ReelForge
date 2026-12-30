@@ -1,0 +1,239 @@
+{
+  "comment": "Model and custom-node manifest for install.ps1. status=verified means the URL was checked on 2026-12-29 (HF API file listing with exact byte size, or HTTP HEAD 200). size_bytes is the exact expected file size; the installer skips a file whose size matches exactly and resumes otherwise. URLs point at huggingface.co; install.ps1 rewrites them to the -HfEndpoint mirror (default https://hf-mirror.com) at download time.",
+  "models": [
+    {
+      "component": "flux_klein",
+      "file": "Sakura-FLUX.3-Image-Klein-Q6_K-4.35GiB.gguf",
+      "mirrors": [],
+      "name": "FLUX 3 Image Klein Q6_K GGUF (Sakura pack)",
+      "notes": "Community Sakura packaging of the official BFL weights (official repo black-forest-labs/flux-3-image-klein-comfy is gated). Exact size matches the file installed on the reference desktop 2026-12-29. FLUX Kommunity License: non-commercial, or commercial output only for qualifying users under US$5M revenue with required filtering/review.",
+      "size_bytes": 4673690880,
+      "size_gb": 4.67,
+      "status": "verified",
+      "target_dir": "models/diffusion_models",
+      "url": "https://huggingface.co/webmp3/Sakura-FLUX.3-Image-Klein-Comfy-GGUF/resolve/main/diffusion_models/Sakura-FLUX.3-Image-Klein-Q6_K-4.35GiB.gguf"
+    },
+    {
+      "component": "flux_klein",
+      "file": "Qwen3-VL-4B-Instruct-bf16-8.27GiB.safetensors",
+      "mirrors": [],
+      "name": "Qwen3-VL-4B-Instruct bf16 text encoder (Sakura pack)",
+      "notes": "Official Qwen3-VL-4B-Instruct, unmodified, merged into one file for ComfyUI CLIPLoader with type flux3. Apache-2.0.",
+      "size_bytes": 8875719408,
+      "size_gb": 8.88,
+      "status": "verified",
+      "target_dir": "models/text_encoders",
+      "url": "https://huggingface.co/webmp3/Sakura-FLUX.3-Image-Klein-Comfy-GGUF/resolve/main/text_encoders/Qwen3-VL-4B-Instruct-bf16-8.27GiB.safetensors"
+    },
+    {
+      "component": "flux_klein",
+      "file": "flux2-vae.safetensors",
+      "mirrors": [],
+      "name": "FLUX.2 VAE",
+      "notes": "Unmodified copy of the official ae.safetensors. FLUX Kommunity License.",
+      "size_bytes": 336211292,
+      "size_gb": 0.34,
+      "status": "verified",
+      "target_dir": "models/vae",
+      "url": "https://huggingface.co/webmp3/Sakura-FLUX.3-Image-Klein-Comfy-GGUF/resolve/main/vae/flux2-vae.safetensors"
+    },
+    {
+      "component": "h3",
+      "file": "H3/Sulphur3_10ErosMax_SingularityV2_TriPRISM_TurboFusion_realism_int8_convrot.safetensors",
+      "mirrors": [],
+      "name": "MiniMax H3 TriPRISM-TurboFusion realism int8_convrot",
+      "notes": "3-way Tri-PRISM merge (Sulphur-3 + 10Eros-Max + Singularity V2) with LightX2V Turbo-Fusion 8-step baked in. Saved under diffusion_models/H3/ to match the reference desktop layout and workflow unet_name. Inherits MiniMax H3 Community License.",
+      "size_bytes": 21057666992,
+      "size_gb": 21.06,
+      "status": "verified",
+      "target_dir": "models/diffusion_models",
+      "url": "https://huggingface.co/OliviaRossi/Minimax-H3-Sulphur3-10Erosmax-SingularityV2-TriPrism-TurboFusion/resolve/main/Sulphur3_10ErosMax_SingularityV2_TriPRISM_TurboFusion_realism_int8_convrot.safetensors"
+    },
+    {
+      "component": "h3",
+      "file": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "mirrors": [],
+      "name": "Qwen3-VL-32B MiniMax H3 text encoder nvfp4_awq",
+      "notes": "The text encoder variant used by the reference triprism workflow (H3ClipLoaderAny, type minimax). On the reference desktop this file already existed before the triprism install, so it was not part of the 29.3GB incremental download; a fresh install needs it.",
+      "size_bytes": 15687142551,
+      "size_gb": 15.69,
+      "status": "verified",
+      "target_dir": "models/text_encoders",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"
+    },
+    {
+      "component": "h3",
+      "file": "minimax_h3_video_vae_int8_convrot.safetensors",
+      "mirrors": [],
+      "name": "MiniMax H3 video VAE int8_convrot",
+      "notes": "Video VAE used by the reference triprism workflow.",
+      "size_bytes": 2811065184,
+      "size_gb": 2.81,
+      "status": "verified",
+      "target_dir": "models/vae",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors"
+    },
+    {
+      "component": "h3",
+      "file": "minimax_h3_audio_vae_fp32.safetensors",
+      "mirrors": [],
+      "name": "MiniMax H3 audio VAE fp32",
+      "notes": "Audio VAE used by the reference triprism workflow.",
+      "size_bytes": 605254808,
+      "size_gb": 0.61,
+      "status": "verified",
+      "target_dir": "models/vae",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors"
+    },
+    {
+      "component": "h3",
+      "file": "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
+      "mirrors": [],
+      "name": "MiniMax H3 latent upscaler 3d bf16",
+      "notes": "Used by SelfLiftAvatarH3Sampler (upscaler_model). The reference desktop file is named ..._3d_conv_v1_bf16 while the Comfy-Org repo file is ..._3d_v1_bf16; the installer downloads the repo file and saves it under the desktop name. Pending hash confirmation against the desktop copy (subagent A inventory).",
+      "size_bytes": 690592992,
+      "size_gb": 0.69,
+      "status": "verified",
+      "target_dir": "models/latent_upscale_models",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/latent_upscale_models/minimax_h3_latent_upscaler_3d_v1_bf16.safetensors"
+    },
+    {
+      "component": "seedvr2",
+      "file": "seedvr2_3b_int8_convrot.safetensors",
+      "mirrors": [],
+      "name": "SeedVR2 3B int8_convrot",
+      "notes": "Native ComfyUI SeedVR2 support (no custom node needed on current ComfyUI). Apache-2.0 (ByteDance Seed).",
+      "size_bytes": 3458259704,
+      "size_gb": 3.46,
+      "status": "verified",
+      "target_dir": "models/diffusion_models",
+      "url": "https://huggingface.co/Comfy-Org/SeedVR2/resolve/main/diffusion_models/seedvr2_3b_int8_convrot.safetensors"
+    },
+    {
+      "component": "seedvr2",
+      "file": "seedvr2_ema_vae_fp16.safetensors",
+      "mirrors": [],
+      "name": "SeedVR2 EMA VAE fp16",
+      "notes": "Shared SeedVR2 VAE. Apache-2.0.",
+      "size_bytes": 501324814,
+      "size_gb": 0.5,
+      "status": "verified",
+      "target_dir": "models/vae",
+      "url": "https://huggingface.co/Comfy-Org/SeedVR2/resolve/main/vae/seedvr2_ema_vae_fp16.safetensors"
+    },
+    {
+      "component": "meitu",
+      "file": "wan2.1_i2v_480p_14B_fp8_scaled.safetensors",
+      "mirrors": [],
+      "name": "Wan2.1 I2V 14B 480p fp8 scaled (InfiniteTalk base, batch-tested)",
+      "notes": "Exact file used by the tested InfiniteTalk batch (15641.6 MiB on reference desktop). The KJ variant on that disk was NOT the tested one. Size verified via HF API tree 2026-12-29.",
+      "size_bytes": 16401356938,
+      "size_gb": 16.4,
+      "status": "verified",
+      "target_dir": "models/diffusion_models",
+      "url": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/diffusion_models/wan2.1_i2v_480p_14B_fp8_scaled.safetensors"
+    },
+    {
+      "component": "meitu",
+      "file": "wan2.1_infiniteTalk_single_fp16.safetensors",
+      "mirrors": [
+        "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/model_patches/wan2.1_infiniteTalk_single_fp16.safetensors"
+      ],
+      "name": "InfiniteTalk single-speaker patch fp16",
+      "notes": "MeiGen-AI InfiniteTalk audio-condition weights, single-speaker. Kijai and Comfy-Org copies have identical byte size. Apache-2.0. A multi-speaker patch (wan2.1_infiniteTalk_multi_fp16) exists but is not in the default set; the pipeline drives one speaker per shot.",
+      "size_bytes": 5125258232,
+      "size_gb": 5.13,
+      "status": "verified",
+      "target_dir": "models/model_patches",
+      "url": "https://huggingface.co/Kijai/WanVideo_comfy/resolve/main/InfiniteTalk/Wan2_1-InfiniTetalk-Single_fp16.safetensors"
+    },
+    {
+      "component": "meitu",
+      "file": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "mirrors": [],
+      "name": "UMT5-XXL fp8_e4m3fn scaled text encoder",
+      "notes": "Wan2.1 text encoder. Apache-2.0.",
+      "size_bytes": 6735906897,
+      "size_gb": 6.74,
+      "status": "verified",
+      "target_dir": "models/text_encoders",
+      "url": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"
+    },
+    {
+      "component": "meitu",
+      "file": "Wan2_1_VAE_bf16.safetensors",
+      "mirrors": [],
+      "name": "Wan2.1 VAE bf16",
+      "notes": "Apache-2.0.",
+      "size_bytes": 253806278,
+      "size_gb": 0.25,
+      "status": "verified",
+      "target_dir": "models/vae",
+      "url": "https://huggingface.co/Kijai/WanVideo_comfy/resolve/main/Wan2_1_VAE_bf16.safetensors"
+    },
+    {
+      "component": "meitu",
+      "file": "wav2vec2-chinese-base_fp16.safetensors",
+      "mirrors": [],
+      "name": "Chinese wav2vec2 base fp16 audio encoder",
+      "notes": "TencentGameMate chinese-wav2vec2-base, safetensors repack. MIT.",
+      "size_bytes": 190115368,
+      "size_gb": 0.19,
+      "status": "verified",
+      "target_dir": "models/audio_encoders",
+      "url": "https://huggingface.co/Kijai/wav2vec2_safetensors/resolve/main/wav2vec2-chinese-base_fp16.safetensors"
+    },
+    {
+      "component": "meitu",
+      "file": "lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors",
+      "mirrors": [],
+      "name": "LightX2V I2V 14B 480p cfg step distill rank64 bf16 LoRA",
+      "notes": "Speed-up LoRA for InfiniteTalk generation. Apache-2.0.",
+      "size_bytes": 738005744,
+      "size_gb": 0.74,
+      "status": "verified",
+      "target_dir": "models/loras",
+      "url": "https://huggingface.co/Kijai/WanVideo_comfy/resolve/main/Lightx2v/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors"
+    }
+  ],
+  "nodes": [
+    {
+      "dir": "ComfyUI-GGUF",
+      "name": "ComfyUI-GGUF (molbal fork)",
+      "notes": "GGUF loader for FLUX 3 Klein. This is the fork used on the reference desktop; requires ComfyUI v0.27.0 or later per its README.",
+      "repo": "https://github.com/molbal/ComfyUI-GGUF",
+      "status": "verified"
+    },
+    {
+      "dir": "ComfyUI-KJNodes",
+      "name": "ComfyUI-KJNodes",
+      "notes": "H3 triprism workflow plugin.",
+      "repo": "https://github.com/kijai/ComfyUI-KJNodes",
+      "status": "verified"
+    },
+    {
+      "dir": "ComfyUI-H3-Multishot",
+      "name": "ComfyUI-H3-Multishot",
+      "notes": "H3 triprism workflow plugin.",
+      "repo": "https://github.com/jlucasmcrell/ComfyUI-H3-Multishot",
+      "status": "verified"
+    },
+    {
+      "dir": "ComfyUI-YCNodes-MiniMax-H3",
+      "name": "ComfyUI-YCNodes-MiniMax-H3",
+      "notes": "H3 triprism workflow plugin.",
+      "repo": "https://github.com/yichengup/ComfyUI-YCNodes-MiniMax-H3",
+      "status": "verified"
+    },
+    {
+      "dir": "selflift-Avatar",
+      "name": "selflift-Avatar",
+      "notes": "H3 triprism workflow plugin; provides SelfLiftAvatarH3Sampler used by the reference workflow.",
+      "repo": "https://github.com/slmonker/selflift-Avatar",
+      "status": "verified"
+    }
+  ],
+  "total_download_gb": 88.1,
+  "total_download_note": "Fresh install model total: flux_klein 13.89 + h3 40.86 + seedvr2 3.96 + meitu 29.69 = 88.40 GB. Add roughly 8-12 GB for ComfyUI venv + PyTorch. Existing-environment mode skips every file already present at exact size.",
+  "optional_nodes_note": "Time-image/VideoHelperSuite/rgthree/piFlow were on the reference desktop but no shipped workflow template uses their nodes; not installed by default."
+}

@@ -1,0 +1,27 @@
+{
+  "comfy_dir": "",
+  "comfy_url": "http://127.0.0.1:8188",
+  "ffmpeg": "ffmpeg",
+  "ffprobe": "ffprobe",
+  "font_file": "",
+  "fps": 25,
+  "gpu_temp_limit_c": 85,
+  "llm": {
+    "api_key": "",
+    "base_url": "https://api.deepseek.com/v1",
+    "max_rewrite": 3,
+    "model": "deepseek-chat",
+    "temperature": 0.7
+  },
+  "meitu_dir": "",
+  "meitu_url": "http://127.0.0.1:8189",
+  "output_height": 720,
+  "output_width": 1280,
+  "projects_dir": "projects",
+  "watermark_text": "清风制作",
+  "workflows_dir": "workflows",
+  "gen_width": 832,
+  "gen_height": 480,
+  "upscale_width": 1248,
+  "upscale_height": 720
+}
