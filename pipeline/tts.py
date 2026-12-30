@@ -1,7 +1,9 @@
 """自动配音：分镜台词 → 逐镜音频（assets/<镜号>_audio.wav）。
 
-两种来源（config.json 的 tts 一段）：
-- provider="edge"（默认）：微软 Edge TTS，免费、无需 Key、需联网。
+三种来源（config.json 的 tts 一段，网页界面「配音设置」里可改）：
+- provider="doubao"（默认）：豆包语音（火山引擎），填 appid + access_token。
+  没填凭证时自动回退 Edge TTS，不耽误生成。
+- provider="edge"：微软 Edge TTS，免费、无需 Key、需联网。
   需 pip 包 edge-tts（install.bat 会装）。中文音色如 zh-CN-XiaoxiaoNeural。
 - provider="openai"：OpenAI 兼容的 /audio/speech 接口，自备 Key。
   适用于 OpenAI、硅基流动（CosyVoice2）等兼容服务，填 base_url/model/voice。
@@ -30,6 +32,16 @@ EDGE_VOICES = [
     "zh-CN-XiaobeiNeural",    # 女声 辽宁口音
 ]
 OPENAI_VOICES = ["alloy", "echo", "fable", "onyx", "nova", "shimmer"]
+# 豆包语音大模型音色（voice_type）；控制台「音色详情」可查更多
+DOUBAO_VOICES = [
+    "zh_female_cancan_mars_bigtts",        # 灿灿 女声
+    "zh_male_wennuanahu_moon_bigtts",      # 温暖阿虎 男声
+    "zh_female_shuangkuaisisi_moon_bigtts",  # 爽快思思 女声
+    "zh_male_yangguangqingnian_moon_bigtts",  # 阳光青年 男声
+    "zh_female_wanqudashu_moon_bigtts",    # 湾区大叔
+    "zh_male_M392_conversation_wvae_bigtts",  # 对话男声
+]
+DOUBAO_URL = "https://openspeech.bytedance.com/api/v1/tts"
 
 
 class TTSError(RuntimeError):
@@ -38,7 +50,10 @@ class TTSError(RuntimeError):
 
 def tts_config(config: dict) -> dict:
     cfg = dict(config.get("tts") or {})
-    cfg.setdefault("provider", "edge")
+    cfg.setdefault("provider", "doubao")
+    cfg.setdefault("appid", "")
+    cfg.setdefault("access_token", "")
+    cfg.setdefault("cluster", "volcano_tts")
     cfg.setdefault("auto", True)
     cfg.setdefault("api_key", "")
     cfg.setdefault("base_url", "https://api.openai.com/v1")
@@ -51,7 +66,8 @@ def tts_config(config: dict) -> dict:
 def voice_for(data: dict, shot: dict, config: dict) -> str:
     """按说话角色选音色：角色 voice 是音色 ID 就用它，否则音色池轮分配。"""
     cfg = tts_config(config)
-    pool = EDGE_VOICES if cfg["provider"] == "edge" else OPENAI_VOICES
+    pool = {"edge": EDGE_VOICES, "doubao": DOUBAO_VOICES}.get(
+        cfg["provider"], OPENAI_VOICES)
     speaker = str(shot.get("speaker") or "").strip()
     chars = data.get("characters") or []
     for i, ch in enumerate(chars):
@@ -102,11 +118,52 @@ def _synth_openai(text: str, voice: str, cfg: dict, out_mp3: Path) -> None:
         raise TTSError(f"TTS API 调用失败（{url}）：{exc}") from exc
 
 
+def _synth_doubao(text: str, voice: str, cfg: dict, out_mp3: Path) -> None:
+    """豆包语音（火山引擎）HTTP 非流式接口，返回 base64 音频。"""
+    import base64
+    import uuid
+    if not cfg["appid"] or not cfg["access_token"]:
+        raise TTSError("豆包配音需要 appid 和 access_token："
+                       "在网页「配音设置」里填（火山引擎控制台→语音技术→"
+                       "语音合成→服务接口认证信息）")
+    body = json.dumps({
+        "app": {"appid": cfg["appid"], "token": cfg["access_token"],
+                "cluster": cfg["cluster"] or "volcano_tts"},
+        "user": {"uid": "reelforge"},
+        "audio": {"voice_type": voice, "encoding": "mp3",
+                  "speed_ratio": 1.0, "rate": 24000},
+        "request": {"reqid": uuid.uuid4().hex, "text": text,
+                    "operation": "query"},
+    }).encode("utf-8")
+    req = urllib.request.Request(DOUBAO_URL, data=body, headers={
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer;{cfg['access_token']}",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        raise TTSError(f"豆包配音 API 调用失败：{exc}") from exc
+    if data.get("code") != 3000 or not data.get("data"):
+        raise TTSError(f"豆包配音失败（code={data.get('code')}）："
+                       f"{data.get('message') or '无音频返回'}")
+    out_mp3.write_bytes(base64.b64decode(data["data"]))
+
+
 def synthesize(text: str, voice: str, config: dict, out_mp3: Path) -> Path:
     cfg = tts_config(config)
     out_mp3.parent.mkdir(parents=True, exist_ok=True)
     if cfg["provider"] == "openai":
         _synth_openai(text, voice, cfg, out_mp3)
+    elif cfg["provider"] == "doubao":
+        if cfg["appid"] and cfg["access_token"]:
+            _synth_doubao(text, voice, cfg, out_mp3)
+        else:
+            print("[tts] 豆包凭证未填，回退 Edge TTS 免费配音"
+                  "（网页「配音设置」填 appid/token 后自动用豆包）")
+            idx = DOUBAO_VOICES.index(voice) if voice in DOUBAO_VOICES else 0
+            _synth_edge(text, EDGE_VOICES[idx % len(EDGE_VOICES)],
+                        cfg["rate"], out_mp3)
     else:
         _synth_edge(text, voice, cfg["rate"], out_mp3)
     if not out_mp3.is_file() or out_mp3.stat().st_size == 0:

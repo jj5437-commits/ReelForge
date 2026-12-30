@@ -61,8 +61,37 @@ class LLMClient:
                 return self._post_with_retry(payload)
             raise
 
+    def chat_raw(self, messages, tools=None, model=None):
+        """带工具调用/多模态内容的对话，返回完整 assistant message dict。
+
+        agent 调度（pipeline.agent）用：messages 可含 image_url 内容块，
+        tools 为 OpenAI 风格函数定义列表。失败抛 LLMError。
+        """
+        if not self.api_key:
+            raise LLMError(
+                "还没有填 API Key：请打开 config.json，把 llm.api_key 填上"
+                "（DeepSeek/火山方舟控制台申请）。")
+        payload = {
+            "model": model or self.model,
+            "messages": messages,
+            "temperature": self.temperature,
+        }
+        if tools:
+            payload["tools"] = tools
+            payload["tool_choice"] = "auto"
+        raw = self._post_with_retry(payload, raw=True)
+        try:
+            message = json.loads(raw)["choices"][0]["message"]
+        except Exception:
+            raise LLMError(
+                f"大模型返回格式无法解析（不是标准 chat/completions 响应）："
+                f"{raw[:200]}") from None
+        if not isinstance(message, dict):
+            raise LLMError("大模型返回格式无法解析（message 不是对象）。")
+        return message
+
     # ------------------------------------------------------------------
-    def _post_with_retry(self, payload):
+    def _post_with_retry(self, payload, raw=False):
         url = self.base_url + "/chat/completions"
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         last_err = None
@@ -75,8 +104,8 @@ class LLMClient:
                 })
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                    raw = resp.read().decode("utf-8", errors="replace")
-                return self._extract_content(raw)
+                    text = resp.read().decode("utf-8", errors="replace")
+                return text if raw else self._extract_content(text)
             except urllib.error.HTTPError as exc:
                 detail = self._http_detail(exc)
                 if exc.code == 401:

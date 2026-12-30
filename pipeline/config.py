@@ -12,10 +12,15 @@ from pathlib import Path
 
 DEFAULTS: dict = {
     "llm": {},
-    # 自动配音：edge=微软Edge TTS免费无Key；openai=OpenAI兼容/audio/speech自备Key
-    "tts": {"provider": "edge", "auto": True, "api_key": "",
+    # 自动配音：doubao=豆包语音(默认,填appid/token,没填回退edge)；
+    # edge=微软Edge TTS免费无Key；openai=OpenAI兼容/audio/speech自备Key
+    "tts": {"provider": "doubao", "auto": True, "appid": "",
+            "access_token": "", "cluster": "volcano_tts", "api_key": "",
             "base_url": "https://api.openai.com/v1", "model": "tts-1",
             "voice": "", "rate": "+0%"},
+    # AI导演托管：model需支持工具调用，vision_model需多模态(看图审核)
+    "agent": {"model": "", "vision_model": "", "max_steps": 40,
+              "max_fix_rounds": 2},
     "comfy_url": "http://127.0.0.1:8188",
     "meitu_url": "http://127.0.0.1:8189",
     "projects_dir": "projects",

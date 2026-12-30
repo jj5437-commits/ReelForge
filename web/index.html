@@ -13,7 +13,8 @@
   label { display: block; font-size: 13px; color: #555; margin: 10px 0 4px; }
   textarea, input, select { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #c9d2c9; border-radius: 6px; font-size: 14px; font-family: inherit; }
   textarea { resize: vertical; }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .hint { color: #6b675c; font-size: 13px; margin: 4px 0 10px; }
   .row > div { flex: 1; min-width: 160px; }
   button { background: #2e7d4f; color: #fff; border: 0; border-radius: 6px; padding: 9px 18px; font-size: 15px; cursor: pointer; margin: 12px 8px 0 0; }
   button.secondary { background: #eef2ee; color: #2e7d4f; border: 1px solid #2e7d4f; }
@@ -70,6 +71,11 @@
       <button id="btn-manual" class="secondary">载入粘贴的分镜</button>
     </details>
     <div id="msg1" class="msg"></div>
+    <div class="row">
+      <button id="btn-agent">🤖 AI 导演托管（全程自动到成片）</button>
+    </div>
+    <p class="hint">托管后大模型自己写分镜、调度生成、看抽帧审核、不合格的镜改要求重跑、合成终审，直到出成品。调度模型需支持工具调用；看图审核请在 config.json 的 agent.vision_model 填多模态模型（如方舟豆包视觉）。</p>
+    <pre id="agent-log" style="display:none;max-height:320px;overflow:auto"></pre>
   </section>
 
   <section class="card" id="board" style="display:none">
@@ -90,6 +96,49 @@
       <button id="btn-run">一键生成</button>
     </div>
     <div id="msg2" class="msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>配音设置</h2>
+    <p class="hint">对白镜缺音频时自动配音。默认豆包语音（火山引擎）；没填凭证时自动回退免费 Edge TTS。凭证在火山引擎控制台 → 语音技术 → 语音合成 → 服务接口认证信息里拿。</p>
+    <div class="row">
+      <div><label>配音服务</label>
+        <select id="tts-provider">
+          <option value="doubao">豆包语音（默认）</option>
+          <option value="edge">Edge TTS（免费，无需凭证）</option>
+          <option value="openai">OpenAI 兼容 API</option>
+        </select></div>
+      <div><label>自动配音</label>
+        <select id="tts-auto">
+          <option value="1">开（缺音频自动合成）</option>
+          <option value="0">关（缺音频报错，等我供）</option>
+        </select></div>
+    </div>
+    <div id="tts-doubao">
+      <div class="row">
+        <div><label>豆包 AppID</label><input id="tts-appid" placeholder="如：1234567890"></div>
+        <div><label>豆包 Access Token</label><input id="tts-token" type="password" placeholder="填好后留空不改"></div>
+        <div><label>集群 Cluster</label><input id="tts-cluster" placeholder="volcano_tts"></div>
+      </div>
+    </div>
+    <div id="tts-openai" style="display:none">
+      <div class="row">
+        <div><label>接口地址 Base URL</label><input id="tts-baseurl" placeholder="https://api.openai.com/v1"></div>
+        <div><label>API Key</label><input id="tts-apikey" type="password" placeholder="填好后留空不改"></div>
+        <div><label>模型 Model</label><input id="tts-model" placeholder="tts-1"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div><label>默认音色（留空按角色自动分配）</label>
+        <input id="tts-voice" placeholder="豆包如 zh_female_cancan_mars_bigtts"></div>
+      <div><label>语速（Edge 用，如 +10%）</label><input id="tts-rate" placeholder="+0%"></div>
+    </div>
+    <div class="row">
+      <button id="btn-tts-save" class="secondary">保存配音设置</button>
+      <button id="btn-tts-test" class="secondary">试听一句</button>
+      <audio id="tts-audio" controls style="display:none;vertical-align:middle"></audio>
+    </div>
+    <div id="msg-tts" class="msg"></div>
   </section>
 
   <section class="card">
@@ -315,6 +364,93 @@ $("btn-watermark").onclick = async () => {
     $("watermark").value = r.watermark_text;
     showMsg($("msg-wm"), r.message, true);
   } catch (e) { showMsg($("msg-wm"), e.message, false); }
+};
+
+// ---------- 配音设置 ----------
+function ttsToggle() {
+  const p = $("tts-provider").value;
+  $("tts-doubao").style.display = p === "doubao" ? "" : "none";
+  $("tts-openai").style.display = p === "openai" ? "" : "none";
+}
+$("tts-provider").onchange = ttsToggle;
+function fillTts(t) {
+  $("tts-provider").value = t.provider || "doubao";
+  $("tts-auto").value = t.auto ? "1" : "0";
+  $("tts-appid").value = t.appid || "";
+  $("tts-token").value = "";
+  $("tts-token").placeholder = t.has_token ? "已保存，留空不改" : "粘贴 Access Token";
+  $("tts-cluster").value = t.cluster || "volcano_tts";
+  $("tts-baseurl").value = t.base_url || "";
+  $("tts-apikey").value = "";
+  $("tts-apikey").placeholder = t.has_api_key ? "已保存，留空不改" : "粘贴 API Key";
+  $("tts-model").value = t.model || "";
+  $("tts-voice").value = t.voice || "";
+  $("tts-rate").value = t.rate || "+0%";
+  ttsToggle();
+}
+(async () => {
+  try { fillTts((await api("/api/tts-config")).tts); } catch (e) {}
+})();
+$("btn-tts-save").onclick = async () => {
+  try {
+    const r = await post("/api/tts-config", {
+      provider: $("tts-provider").value,
+      auto: $("tts-auto").value === "1",
+      appid: $("tts-appid").value,
+      access_token: $("tts-token").value,
+      cluster: $("tts-cluster").value,
+      base_url: $("tts-baseurl").value,
+      api_key: $("tts-apikey").value,
+      model: $("tts-model").value,
+      voice: $("tts-voice").value,
+      rate: $("tts-rate").value,
+    });
+    fillTts(r.tts);
+    showMsg($("msg-tts"), r.message, true);
+  } catch (e) { showMsg($("msg-tts"), e.message, false); }
+};
+let agentTimer = null;
+async function pollAgentLog() {
+  try {
+    const r = await api("/api/agent/log?project=" +
+                        encodeURIComponent($("project").value));
+    if (r.entries && r.entries.length) {
+      const el = $("agent-log");
+      el.style.display = "";
+      el.textContent = r.entries.map(e => "[" + e.kind + "] " + e.text).join("\n");
+      el.scrollTop = el.scrollHeight;
+      const last = r.entries[r.entries.length - 1];
+      if (last.kind === "finish" && agentTimer) {
+        clearInterval(agentTimer); agentTimer = null;
+        pollState();
+      }
+    }
+  } catch (e) {}
+}
+$("btn-agent").onclick = async () => {
+  try {
+    const r = await post("/api/agent/start", {
+      project: $("project").value,
+      logline: $("logline").value,
+      characters: $("characters").value,
+      duration: $("duration").value || null,
+    });
+    showMsg($("msg1"), r.message, true);
+    if (agentTimer) clearInterval(agentTimer);
+    agentTimer = setInterval(pollAgentLog, 5000);
+    pollAgentLog();
+  } catch (e) { showMsg($("msg1"), e.message, false); }
+};
+$("btn-tts-test").onclick = async () => {
+  showMsg($("msg-tts"), "正在合成试听…", true);
+  try {
+    const r = await post("/api/tts-test", {text: "你好，我是短剧工坊的自动配音。"});
+    const a = $("tts-audio");
+    a.src = "data:audio/mpeg;base64," + r.audio_base64;
+    a.style.display = "";
+    a.play();
+    showMsg($("msg-tts"), "试听合成成功（" + r.provider + " / " + r.voice + "）", true);
+  } catch (e) { showMsg($("msg-tts"), e.message, false); }
 };
 </script>
 </body>

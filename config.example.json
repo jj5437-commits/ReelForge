@@ -25,12 +25,21 @@
   "upscale_width": 1248,
   "upscale_height": 720,
   "tts": {
-    "provider": "edge",
+    "provider": "doubao",
     "auto": true,
+    "appid": "",
+    "access_token": "",
+    "cluster": "volcano_tts",
     "api_key": "",
     "base_url": "https://api.openai.com/v1",
     "model": "tts-1",
     "voice": "",
     "rate": "+0%"
+  },
+  "agent": {
+    "model": "",
+    "vision_model": "",
+    "max_steps": 40,
+    "max_fix_rounds": 2
   }
 }

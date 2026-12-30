@@ -20,6 +20,11 @@ API：
   POST /api/project/save        {project, data}
   POST /api/run                 {project, mode, shot_id}
   POST /api/watermark           {watermark_text}（留空=不要水印，写入 config.json）
+  GET  /api/tts-config          配音设置（token 只回 has_token，不回传原文）
+  POST /api/tts-config          保存配音设置（token 留空=不改）
+  POST /api/tts-test            {text} 试听合成，返回 base64 mp3
+  POST /api/agent/start         {project, logline, characters, duration} AI导演托管
+  GET  /api/agent/log?project=名  托管日志尾部
 """
 
 import argparse
@@ -125,9 +130,8 @@ class _App:
         val = self.config.get("watermark_text", "清风制作")
         return "" if val is None else str(val)
 
-    def save_watermark(self, text):
-        """水印文字写入工程根 config.json（保留其他配置），并更新内存配置。"""
-        text = str(text or "").strip()[:50]
+    def _write_config(self, updates):
+        """把 updates 合并写入工程根 config.json（保留其他配置）。"""
         cfg_path = Path(self.config.get("_config_path") or (self.root / "config.json"))
         data = {}
         if cfg_path.is_file():
@@ -137,11 +141,58 @@ class _App:
                 data = {}
             if not isinstance(data, dict):
                 data = {}
-        data["watermark_text"] = text
+        data.update(updates)
         cfg_path.write_text(json.dumps(data, ensure_ascii=False, indent=2),
                             encoding="utf-8")
-        self.config["watermark_text"] = text
+        self.config.update(updates)
+
+    def save_watermark(self, text):
+        """水印文字写入工程根 config.json（保留其他配置），并更新内存配置。"""
+        text = str(text or "").strip()[:50]
+        self._write_config({"watermark_text": text})
         return text
+
+    def tts_settings(self):
+        """配音设置（给界面）：密钥只报有没有，不回传原文。"""
+        t = self.config.get("tts") or {}
+        return {
+            "provider": t.get("provider") or "doubao",
+            "auto": t.get("auto", True) is not False,
+            "appid": str(t.get("appid") or ""),
+            "has_token": bool(str(t.get("access_token") or "").strip()),
+            "cluster": str(t.get("cluster") or "volcano_tts"),
+            "base_url": str(t.get("base_url") or "https://api.openai.com/v1"),
+            "model": str(t.get("model") or "tts-1"),
+            "has_api_key": bool(str(t.get("api_key") or "").strip()),
+            "voice": str(t.get("voice") or ""),
+            "rate": str(t.get("rate") or "+0%"),
+        }
+
+    def save_tts_settings(self, payload):
+        """保存配音设置到 config.json；token/api_key 留空表示不改。"""
+        cur = dict(self.config.get("tts") or {})
+        provider = str(payload.get("provider") or "doubao").strip()
+        if provider not in ("doubao", "edge", "openai"):
+            provider = "doubao"
+        cur.update({
+            "provider": provider,
+            "auto": payload.get("auto", True) is not False,
+            "appid": str(payload.get("appid") or "").strip(),
+            "cluster": str(payload.get("cluster") or "volcano_tts").strip(),
+            "base_url": str(payload.get("base_url") or "").strip()
+                        or "https://api.openai.com/v1",
+            "model": str(payload.get("model") or "").strip() or "tts-1",
+            "voice": str(payload.get("voice") or "").strip(),
+            "rate": str(payload.get("rate") or "").strip() or "+0%",
+        })
+        token = str(payload.get("access_token") or "").strip()
+        if token:
+            cur["access_token"] = token
+        api_key = str(payload.get("api_key") or "").strip()
+        if api_key:
+            cur["api_key"] = api_key
+        self._write_config({"tts": cur})
+        return self.tts_settings()
 
     def has_key(self):
         llm = self.config.get("llm") or {}
@@ -188,6 +239,24 @@ def make_handler(app):
                     self.send_header("Content-Length", str(len(body)))
                     self.end_headers()
                     self.wfile.write(body)
+                elif parsed.path == "/api/tts-config":
+                    self._send_json({"ok": True, "tts": app.tts_settings()})
+                elif parsed.path == "/api/agent/log":
+                    pdir = self._project_or_400((qs.get("project") or [""])[0])
+                    if pdir is None:
+                        return
+                    log_file = pdir / "agent_log.jsonl"
+                    lines = []
+                    if log_file.is_file():
+                        lines = log_file.read_text(
+                            encoding="utf-8", errors="replace").splitlines()[-50:]
+                    entries = []
+                    for line in lines:
+                        try:
+                            entries.append(json.loads(line))
+                        except ValueError:
+                            pass
+                    self._send_json({"ok": True, "entries": entries})
                 elif parsed.path == "/api/config-status":
                     self._send_json({"ok": True, "has_key": app.has_key(),
                                      "watermark_text": app.watermark_text()})
@@ -247,6 +316,14 @@ def make_handler(app):
                     self._save(payload)
                 elif parsed.path == "/api/run":
                     self._run(payload)
+                elif parsed.path == "/api/tts-config":
+                    self._send_json({"ok": True,
+                                     "tts": app.save_tts_settings(payload),
+                                     "message": "配音设置已保存，下次生成生效"})
+                elif parsed.path == "/api/tts-test":
+                    self._tts_test(payload)
+                elif parsed.path == "/api/agent/start":
+                    self._agent_start(payload)
                 elif parsed.path == "/api/watermark":
                     text = app.save_watermark(payload.get("watermark_text"))
                     self._send_json({"ok": True, "watermark_text": text,
@@ -257,6 +334,59 @@ def make_handler(app):
                     self._send_json({"ok": False, "error": "路径不存在"}, 404)
             except (OSError, ValueError) as exc:
                 self._send_json({"ok": False, "error": f"服务器错误：{exc}"}, 500)
+
+        def _agent_start(self, payload):
+            pdir = self._project_or_400(payload.get("project"))
+            if pdir is None:
+                return
+            logline = str(payload.get("logline") or "").strip()
+            if not logline:
+                self._send_json({"ok": False, "error": "请先输入一句话梗概"}, 400)
+                return
+            if not app.has_key():
+                self._send_json({"ok": False, "no_key": True,
+                                 "error": "AI导演托管需要大模型 API Key："
+                                          "请在 config.json 的 llm.api_key 填上"
+                                          "（调度模型需支持工具调用，看图审核"
+                                          "建议方舟豆包视觉模型）。"}, 400)
+                return
+            pdir.mkdir(parents=True, exist_ok=True)
+            cmd = [sys.executable, "-m", "pipeline.agent", str(pdir),
+                   "--logline", logline]
+            chars = payload.get("characters")
+            if isinstance(chars, str) and chars.strip():
+                cmd += ["--characters", chars]
+            if payload.get("duration"):
+                cmd += ["--duration", str(payload["duration"])]
+            proc = subprocess.Popen(cmd, cwd=str(app.root),
+                                    stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.DEVNULL)
+            self._send_json({"ok": True, "started": True, "pid": proc.pid,
+                             "message": "AI导演已接管：写分镜→生成→看图审核→"
+                                        "重跑不合格镜→合成终审，日志自动刷新。"})
+
+        def _tts_test(self, payload):
+            """试听：用当前配音设置合成一句话，base64 mp3 回给页面播放。"""
+            import base64
+            import tempfile
+            text = str(payload.get("text") or "").strip()[:100] \
+                or "你好，我是短剧工坊的自动配音。"
+            try:
+                from .tts import TTSError, synthesize, tts_config, voice_for
+            except ImportError:
+                from tts import TTSError, synthesize, tts_config, voice_for
+            cfg = tts_config(app.config)
+            voice = cfg["voice"] or voice_for({}, {}, app.config)
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp) / "test.mp3"
+                try:
+                    synthesize(text, voice, app.config, out)
+                except TTSError as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, 502)
+                    return
+                audio = base64.b64encode(out.read_bytes()).decode()
+            self._send_json({"ok": True, "audio_base64": audio,
+                             "provider": cfg["provider"], "voice": voice})
 
         def _storyboard(self, payload):
             logline = str(payload.get("logline") or "").strip()
